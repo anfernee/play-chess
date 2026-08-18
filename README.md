@@ -85,6 +85,40 @@ Opening a game link shows a choice:
 
 The spectator count is broadcast to everyone.
 
+## Cloudflare (Workers + Pages)
+
+`worker/` is a second, independent backend for the same client: a Cloudflare
+Worker with one Durable Object per game room, replacing socket.io with raw
+WebSockets (socket.io's protocol doesn't run on Workers). `server/` is
+untouched and still works as a normal Node deployment target — pick either.
+
+The client picks its transport at build time via `VITE_TRANSPORT`:
+
+| `VITE_TRANSPORT` | Backend                          | Default |
+| ----------------- | --------------------------------- | ------- |
+| unset (default)    | `server/` over socket.io          | ✓       |
+| `ws`               | `worker/` over raw WebSockets     |         |
+
+```bash
+npm run dev:ws        # worker (:8787) + client (:5173) wired to it, locally
+npm run deploy:worker  # wrangler deploy, from worker/
+```
+
+Deploying the client to Cloudflare Pages:
+
+```bash
+VITE_TRANSPORT=ws VITE_SERVER_URL=https://<your-worker>.workers.dev \
+  npm run build --workspace client
+npx wrangler pages deploy client/dist
+```
+
+`worker/` reuses `server/src/game.js` and `server/src/timeControls.js`
+unmodified via relative import — the game rules live in one place. Since a
+Durable Object can be evicted from memory between moves (that's what makes
+it cheap), the DO persists the full game state to its own storage after
+every action and replays it on wake, and swaps the 250ms clock-flag poll for
+a scheduled Alarm that fires at the exact moment a clock would run out.
+
 ## Layout
 
 ```
@@ -95,14 +129,18 @@ server/src/
   store.js          In-memory Map of games, with idle sweeping
   timeControls.js   The catalogue of supported time controls
 
+worker/src/
+  index.js          Stateless routes (create/peek/time-controls) + WS upgrade
+  game-room.js       GameRoom Durable Object — one per game, mirrors socket.js
+
 client/src/
   pages/Lobby.jsx       Create a game
   pages/GameRoom.jsx    The game screen
   hooks/useGameRoom.js  Socket lifecycle: peek -> join -> live state
   components/           Board, Clock, PlayerBar, MoveList, Chat, JoinScreen, …
-  lib/                  Socket wrapper, localStorage helpers, time controls
+  lib/                  Transport (socket.io or ws, by VITE_TRANSPORT), storage, time controls
 
-scripts/e2e.mjs     End-to-end test suite
+scripts/e2e.mjs     End-to-end test suite (exercises server/, over socket.io)
 ```
 
 ## Socket protocol
@@ -132,8 +170,9 @@ All client events take an acknowledgement callback that resolves to
 
 ## Known limits
 
-- One server process. Games are held in memory, so a restart clears them and you
-  cannot scale horizontally without moving state into Redis or similar.
+- `server/`: one process, games held in memory — a restart clears them and it
+  can't scale horizontally without moving state into Redis or similar.
+  (`worker/` doesn't have this limit: each game is its own Durable Object.)
 - No accounts, ratings, or move takebacks.
 - Disconnected players are shown as offline but keep their seat; the clock keeps
   running, so they lose on time if they never come back.

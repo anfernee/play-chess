@@ -5,20 +5,30 @@
   "description": "Play chess online with a friend over a shareable link, with live spectators.",
   "workspaces": [
     "server",
-    "client"
+    "client",
+    "worker"
   ],
   "scripts": {
     "dev": "concurrently -n server,client -c cyan,magenta \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "npm run dev --workspace server",
     "dev:client": "npm run dev --workspace client",
+    "dev:worker": "npm run dev --workspace worker",
+    "dev:client:ws": "cross-env VITE_TRANSPORT=ws VITE_SERVER_URL=http://localhost:8787 npm run dev --workspace client",
+    "dev:ws": "concurrently -n client,worker -c magenta,yellow \"npm:dev:client:ws\" \"npm:dev:worker\"",
     "build": "npm run build --workspace client",
     "start": "npm run build && npm run start --workspace server",
+    "deploy:worker": "npm run deploy --workspace worker",
     "test:e2e": "node scripts/e2e.mjs"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "cross-env": "^10.1.0"
   },
   "engines": {
     "node": ">=20"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true,
+    "workerd@1.20260811.1": true
   }
 }
