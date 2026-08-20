@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wsl.exe -e bash -lc 'export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; cd /home/anfernee/code/chess/chess-app && npm install 2>&1 | tail -60')",
+      "Bash(wsl.exe -e bash -lc 'cd /home/anfernee/code/chess/chess-app && find . -maxdepth 2 -iname \".npmrc\" 2>/dev/null; cat ~/.npmrc 2>/dev/null; npm config get ignore-scripts 2>&1; grep -n \"allowScripts\\\\|lavamoat\" package.json 2>/dev/null; npm --version')"
+    ]
+  }
+}

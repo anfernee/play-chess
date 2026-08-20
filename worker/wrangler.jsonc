@@ -9,6 +9,6 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
   "vars": {
-    "CLIENT_ORIGIN": "http://localhost:5173"
+    "CLIENT_ORIGIN": "http://localhost:5173,https://chess-app-mhx.pages.dev,https://play-chess.infinite-loop.cc"
   }
 }

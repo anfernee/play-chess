@@ -102,9 +102,17 @@ The client picks its transport at build time via `VITE_TRANSPORT`:
 ```bash
 npm run dev:ws        # worker (:8787) + client (:5173) wired to it, locally
 npm run deploy:worker  # wrangler deploy, from worker/
+npm run deploy         # deploys the worker, then builds and deploys the client to Pages
 ```
 
-Deploying the client to Cloudflare Pages:
+`npm run deploy` (`scripts/deploy.mjs`) requires `wrangler login` first. It deploys
+the worker, pulls the live `*.workers.dev` URL out of wrangler's output, builds the
+client against it, and deploys `client/dist` to a Cloudflare Pages project (default
+name `chess-app`, override with `PAGES_PROJECT=...`). That name must match the
+`.pages.dev` origin listed in `worker/wrangler.jsonc`'s `CLIENT_ORIGIN`, or CORS will
+reject the deployed client — update it and rerun if you change the project name.
+
+Deploying the client to Cloudflare Pages manually:
 
 ```bash
 VITE_TRANSPORT=ws VITE_SERVER_URL=https://<your-worker>.workers.dev \
